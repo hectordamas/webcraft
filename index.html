@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebCraft - Mi Mundo de Minecraft</title>
+    <meta name="description" content="Un pequeño mundo interactivo en 3D estilo Minecraft creado con HTML, CSS, JS y Three.js. Explora, rompe y construye bloques.">
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts: Inter for UI, Press Start 2P for Minecraft aesthetic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Canvas for WebGL Rendering -->
+    <div id="canvas-container"></div>
+
+    <!-- UI Crosshair -->
+    <div id="crosshair"></div>
+
+    <!-- HUD (Heads-Up Display) -->
+    <div id="hud" class="hidden">
+        <!-- Debug / Info Panel -->
+        <div id="debug-panel">
+            <div class="debug-title">WEBCRAFT alpha</div>
+            <div class="debug-item">FPS: <span id="val-fps">60</span></div>
+            <div class="debug-item">Posición: <span id="val-pos">X: 0, Y: 0, Z: 0</span></div>
+            <div class="debug-item">Bloque Mirado: <span id="val-block">Ninguno</span></div>
+            <div class="debug-item">Gravedad: <span id="val-gravity">Activa</span> (F para alternar)</div>
+        </div>
+
+        <!-- Notification toast -->
+        <div id="toast" class="hidden"></div>
+
+        <!-- Hotbar (Bottom Center) -->
+        <div id="hotbar-container">
+            <div id="hotbar">
+                <!-- 9 Slots dynamically updated or populated -->
+                <div class="hotbar-slot active" data-slot="0" title="Césped">
+                    <div class="block-preview grass"></div>
+                    <span class="slot-num">1</span>
+                </div>
+                <div class="hotbar-slot" data-slot="1" title="Tierra">
+                    <div class="block-preview dirt"></div>
+                    <span class="slot-num">2</span>
+                </div>
+                <div class="hotbar-slot" data-slot="2" title="Piedra">
+                    <div class="block-preview stone"></div>
+                    <span class="slot-num">3</span>
+                </div>
+                <div class="hotbar-slot" data-slot="3" title="Madera">
+                    <div class="block-preview wood"></div>
+                    <span class="slot-num">4</span>
+                </div>
+                <div class="hotbar-slot" data-slot="4" title="Hojas">
+                    <div class="block-preview leaves"></div>
+                    <span class="slot-num">5</span>
+                </div>
+                <div class="hotbar-slot" data-slot="5" title="Arena">
+                    <div class="block-preview sand"></div>
+                    <span class="slot-num">6</span>
+                </div>
+                <div class="hotbar-slot" data-slot="6" title="Ladrillo">
+                    <div class="block-preview brick"></div>
+                    <span class="slot-num">7</span>
+                </div>
+                <div class="hotbar-slot" data-slot="7" title="Cristal">
+                    <div class="block-preview glass"></div>
+                    <span class="slot-num">8</span>
+                </div>
+                <div class="hotbar-slot" data-slot="8" title="Agua">
+                    <div class="block-preview water"></div>
+                    <span class="slot-num">9</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls Guide overlay (Top Right) -->
+        <div id="mini-controls">
+            <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Moverse</div>
+            <div><kbd>Espacio</kbd> Saltar</div>
+            <div><kbd>F</kbd> Modo Vuelo</div>
+            <div><kbd>Click Izq.</kbd> Romper</div>
+            <div><kbd>Click Der.</kbd> Poner</div>
+            <div><kbd>Scroll</kbd> / <kbd>1-9</kbd> Cambiar Bloque</div>
+            <div><kbd>Esc</kbd> Menú Pausa</div>
+        </div>
+    </div>
+
+    <!-- MAIN MENU SCREEN -->
+    <div id="main-menu" class="overlay-screen">
+        <div class="menu-background-gradient"></div>
+        <div class="menu-content">
+            <h1 class="game-title">WEBCRAFT</h1>
+            <p class="game-subtitle">Mi pequeño mundo en HTML, CSS y JS</p>
+            
+            <div class="menu-buttons">
+                <button id="btn-play" class="btn-primary">
+                    <i class="fa-solid fa-play"></i> JUGAR
+                </button>
+                <button id="btn-show-settings" class="btn-secondary">
+                    <i class="fa-solid fa-gear"></i> CONFIGURACIÓN
+                </button>
+                <button id="btn-show-controls" class="btn-secondary">
+                    <i class="fa-solid fa-keyboard"></i> CONTROLES
+                </button>
+            </div>
+
+            <div class="menu-footer">
+                <p>Usa Google Chrome o Edge para un rendimiento óptimo</p>
+                <p class="copyright">Desarrollado con ♥ en Three.js</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAUSE SCREEN -->
+    <div id="pause-screen" class="overlay-screen hidden">
+        <div class="menu-background-blur"></div>
+        <div class="menu-content">
+            <h2 class="menu-title">Juego Pausado</h2>
+            <div class="menu-buttons">
+                <button id="btn-resume" class="btn-primary">
+                    <i class="fa-solid fa-play"></i> REANUDAR
+                </button>
+                <button id="btn-settings-pause" class="btn-secondary">
+                    <i class="fa-solid fa-gear"></i> CONFIGURACIÓN
+                </button>
+                <button id="btn-controls-pause" class="btn-secondary">
+                    <i class="fa-solid fa-keyboard"></i> CONTROLES
+                </button>
+                <button id="btn-reset-world" class="btn-danger">
+                    <i class="fa-solid fa-rotate-left"></i> REGENERAR MUNDO
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIGURATION MODAL -->
+    <div id="modal-settings" class="overlay-screen hidden">
+        <div class="menu-background-blur"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-gear"></i> Configuración</h2>
+                <button class="btn-close-modal" id="btn-close-settings">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-group">
+                    <label for="select-terrain">Tamaño del Mundo:</label>
+                    <select id="select-terrain">
+                        <option value="16">Pequeño (16x16)</option>
+                        <option value="32" selected>Medio (32x32)</option>
+                        <option value="48">Grande (48x48)</option>
+                    </select>
+                </div>
+                <div class="setting-group">
+                    <label for="range-volume">Volumen de Sonido:</label>
+                    <div class="range-container">
+                        <input type="range" id="range-volume" min="0" max="100" value="50">
+                        <span id="volume-val">50%</span>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <label for="range-fov">Campo de Visión (FOV):</label>
+                    <div class="range-container">
+                        <input type="range" id="range-fov" min="50" max="110" value="75">
+                        <span id="fov-val">75°</span>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <label for="range-speed">Velocidad de Movimiento:</label>
+                    <div class="range-container">
+                        <input type="range" id="range-speed" min="5" max="25" value="10">
+                        <span id="speed-val">10</span>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <label for="select-time">Momento del Día:</label>
+                    <select id="select-time">
+                        <option value="cycle" selected>Ciclo Día/Noche</option>
+                        <option value="day">Siempre de Día</option>
+                        <option value="night">Siempre de Noche</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary" id="btn-save-settings">ACEPTAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTROLES MODAL -->
+    <div id="modal-controls" class="overlay-screen hidden">
+        <div class="menu-background-blur"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-keyboard"></i> Guía de Controles</h2>
+                <button class="btn-close-modal" id="btn-close-controls">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="controls-grid">
+                    <div class="control-row"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> <span>Moverse adelante/izquierda/atrás/derecha</span></div>
+                    <div class="control-row"><span class="key">Espacio</span> <span>Saltar / Ascender (Modo Vuelo)</span></div>
+                    <div class="control-row"><span class="key">Shift Izq.</span> <span>Descender (Modo Vuelo)</span></div>
+                    <div class="control-row"><span class="key">F</span> <span>Activar/Desactivar Vuelo (Gravedad Cero)</span></div>
+                    <div class="control-row"><span class="key">Mouse</span> <span>Mirar alrededor (Pointer Lock)</span></div>
+                    <div class="control-row"><span class="key">Click Izquierdo</span> <span class="action-destruct">Romper Bloque (Mining)</span></div>
+                    <div class="control-row"><span class="key">Click Derecho</span> <span class="action-build">Colocar Bloque (Build)</span></div>
+                    <div class="control-row"><span class="key">1</span> - <span class="key">9</span> o <span class="key">Scroll</span> <span>Cambiar tipo de bloque activo</span></div>
+                    <div class="control-row"><span class="key">Esc</span> <span>Pausar juego / Liberar ratón</span></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary" id="btn-save-controls">ENTENDIDO</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Three.js PointerLockControls -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/PointerLockControls.js"></script>
+    <!-- App Javascript Code -->
+    <script src="app.js"></script>
+</body>
+</html>
